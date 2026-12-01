@@ -133,11 +133,20 @@ func main() {
 		agents := reg.All()
 		healthy := 0
 		names := make([]string, 0, len(agents))
+		// 只报名字等于让人再去翻日志；带上原因和掉了多久，值班时一眼能定位
+		details := make([]map[string]any, 0, len(agents))
 		for _, a := range agents {
-			if a.healthy() {
+			a.mu.Lock()
+			ok, d, reason := a.Healthy, a.downFor(), a.lastErr
+			a.mu.Unlock()
+			if ok {
 				healthy++
 			} else {
 				names = append(names, a.Card.Name)
+				details = append(details, map[string]any{
+					"name": a.Card.Name, "url": a.URL,
+					"downSec": int(d.Seconds()), "error": reason,
+				})
 			}
 		}
 		tasks := hub.List()
@@ -159,6 +168,7 @@ func main() {
 			"agentsTotal": len(agents),
 			"agentsUp":    healthy,
 			"agentsDown":  names,
+			"agentsDownDetail": details,
 			"tasksTotal":  len(tasks),
 			"tasksRunning": running,
 			"version":     "1.0.0",

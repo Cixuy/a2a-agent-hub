@@ -21,6 +21,9 @@ type Agent struct {
 	LastSeen time.Time
 	Quota    *bucket
 
+	unhealthyAt time.Time // 首次置为不健康的时间，用于统计「掉了多久」
+	lastErr     string    // 最近一次失败原因，/healthz 直接带出去
+
 	mu sync.Mutex // 只保护下面两个字段：每次调用都会改写，而 /healthz 会被并发轮询
 }
 
@@ -35,8 +38,40 @@ func (a *Agent) setHealthy(ok bool) {
 	a.Healthy = ok
 	if ok {
 		a.LastSeen = time.Now()
+		a.unhealthyAt = time.Time{}
+		a.lastErr = ""
+	} else if a.unhealthyAt.IsZero() {
+		a.unhealthyAt = time.Now()
 	}
 	a.mu.Unlock()
+}
+
+// markDown 记录失败原因的同时置为不健康。只带 "http 500/连不上" 这种原始错误，
+// 排查时才知道是哪个下游、哪种失败，不用回头看日志。
+func (a *Agent) markDown(err error) {
+	a.mu.Lock()
+	a.Healthy = false
+	if a.unhealthyAt.IsZero() {
+		a.unhealthyAt = time.Now()
+	}
+	if err != nil {
+		a.lastErr = truncate(err.Error(), 120)
+	}
+	a.mu.Unlock()
+}
+
+// downFor 返回不健康持续时长；健康时为 0。直接读字段，调用方需持 a.mu。
+// 刚置为不健康时返回的是亚毫秒级，不能因为 <1s 就当成 0——那会让 /healthz 把
+// "刚挂"和"挂着但时长没记"混为一谈。
+func (a *Agent) downFor() time.Duration {
+	if a.Healthy || a.unhealthyAt.IsZero() {
+		return 0
+	}
+	d := time.Since(a.unhealthyAt)
+	if d <= 0 {
+		return time.Millisecond
+	}
+	return d
 }
 
 type Registry struct {
@@ -529,14 +564,15 @@ func (h *Hub) callAgent(a *Agent, t *Task, text string) ([]Artifact, error) {
 	client := &http.Client{Timeout: h.HopTimeout}
 	resp, err := client.Post(strings.TrimRight(a.URL, "/")+"/a2a", "application/json", bytes.NewReader(raw))
 	if err != nil {
-		a.setHealthy(false)
+		a.markDown(err)
 		return nil, err
 	}
 	defer resp.Body.Close()
 	data, _ := io.ReadAll(resp.Body)
 	if resp.StatusCode != 200 {
-		a.setHealthy(false)
-		return nil, fmt.Errorf("agent http %d: %s", resp.StatusCode, truncate(string(data), 120))
+		err := fmt.Errorf("agent http %d: %s", resp.StatusCode, truncate(string(data), 120))
+		a.markDown(err)
+		return nil, err
 	}
 	var rpc RPCResponse
 	if err := json.Unmarshal(data, &rpc); err != nil {

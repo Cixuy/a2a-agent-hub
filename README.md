@@ -85,6 +85,19 @@ go build -o agenthub.exe .
 curl -s http://127.0.0.1:18090/healthz
 ```
 
+`agentsDown` 只有名字，值班时还得去翻日志才知道「怎么挂的、挂了多久」。所以另给
+`agentsDownDetail`，每个掉线的下游带 `url`、`error`（最近一次失败原因，连不上 / http 5xx /
+下游 RPC 报错都记）、`downSec`（从首次判为不健康到现在）：
+
+```bash
+# 只看谁挂了、挂多久、为什么
+curl -s http://127.0.0.1:18090/healthz | python -c "import json,sys;print(json.load(sys.stdin)['agentsDownDetail'])"
+# [{"name":"设备诊断","url":"http://127.0.0.1:18092","downSec":37,"error":"agent http 500: internal"}]
+```
+
+下游恢复后一次成功调用即清空 `error` 并把 `downSec` 归零，不会一直挂着旧结论。
+健康的那几个不占这条明细的位置（`agentsDownDetail` 为空数组）。
+
 并发正确性另有一条自检：任务详情、`/healthz`、SSE 都在读同一份状态，
 用 race 检测器压一遍（边压 `/api/send` 边轮询 `/healthz` 与 `/api/tasks`）应为 0 条告警：
 
