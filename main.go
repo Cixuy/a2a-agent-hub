@@ -252,6 +252,13 @@ func main() {
 				return
 			}
 			t, _ := hub.Send(p.MessageID, p.Message, p.ContextID)
+			if t == nil {
+				// /api/send 挡住了空文本，/a2a 没挡：一个没有任何 text part 的
+				// message/send 会建出跑不动的任务，调用方只拿到一个 task id，
+				// 之后才从 events 里看到它 failed。这里直接按参数错误拒掉。
+				writeRPCError(w, req.ID, -32602, "message.parts 里没有非空 text", nil)
+				return
+			}
 			writeRPCResult(w, req.ID, hub.Snapshot(t.ID))
 		case "tasks/get":
 			var p struct {

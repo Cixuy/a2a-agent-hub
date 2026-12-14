@@ -27,7 +27,7 @@
 | 能力 | 实现 |
 |---|---|
 | 能力发现 | 每个 Agent 暴露 `/.well-known/agent-card.json`，网关启动时拉名片注册 |
-| 任务提交 | `POST /a2a` `message/send`，返回 Task（含 id / status / artifacts） |
+| 任务提交 | `POST /a2a` `message/send`，返回 Task（含 id / status / artifacts）；`parts` 里没有非空 text 时直接返回 `-32602`，不建任务 |
 | 任务查询 | `tasks/get` |
 | 任务取消 | `tasks/cancel`（只对 submitted/working 生效；已结束的返回 `-32002` 并保留原状态） |
 | 流式更新 | `GET /api/tasks/{id}/events`，SSE 推送任务快照 |

@@ -372,6 +372,12 @@ func (h *Hub) Send(mid string, msg Message, ctxID string) (*Task, bool) {
 			text += p.Text
 		}
 	}
+	// 整段文本拼接后为空（没有 text part、或只有一个空 part）就不建任务：
+	// 否则会建出一个必然失败的任务，调用方还得自己去 events 里翻原因。
+	// /api/send 早就在入口挡了，/a2a 之前漏了，统一收在这里。
+	if strings.TrimSpace(text) == "" {
+		return nil, false
+	}
 	t := &Task{
 		ID:        "task-" + shortID(),
 		ContextID: ctxID,
