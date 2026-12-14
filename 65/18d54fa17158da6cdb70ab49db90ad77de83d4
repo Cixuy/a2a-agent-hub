@@ -1,0 +1,33 @@
+hub.go
+  s_663a47045e2f50::t_a8a11889b6906a 375-380
+README.md
+  s_663a47045e2f50::t_9138d7c88b2e16 30
+main.go
+  s_663a47045e2f50::t_68638040bb87bf 255-261
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "5.30.13",
+  "base_commit_sha": "6518d54fa17158da6cdb70ab49db90ad77de83d4",
+  "prompts": {},
+  "humans": {
+    "h_9d9bd38ff645f8": {
+      "author": "Cixuy <2515889741@qq.com>"
+    }
+  },
+  "sessions": {
+    "s_663a47045e2f50": {
+      "agent_id": {
+        "tool": "workbuddy",
+        "id": "46ec946c-8c15-4eca-ac09-e30cac3e7362",
+        "model": "deepseek-flash"
+      },
+      "human_author": "Cixuy <2515889741@qq.com>",
+      "custom_attributes": {
+        "stats_models": {"custom-local:deepseek-flash":{"additions":1,"deletions":2,"traces":["t_4722a406ed2d65"]},"deepseek-flash":{"additions":14,"deletions":1}},
+        "stats_total_additions": 15,
+        "stats_total_deletions": 3
+      }
+    }
+  }
+}
