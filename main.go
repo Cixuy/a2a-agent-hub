@@ -203,7 +203,12 @@ func main() {
 			Text      string `json:"text"`
 			MessageID string `json:"messageId"`
 		}
-		json.NewDecoder(r.Body).Decode(&in)
+		if err := json.NewDecoder(r.Body).Decode(&in); err != nil {
+			// 解码失败不能再落到"内容为空"：{"text":123} 类型错时 in.Text 留空，
+			// 旧实现报"内容为空"，把排查方向从"请求体写错"带偏到"没填内容"。
+			jsonOut(w, 400, map[string]string{"error": "请求体不是合法的 JSON: " + err.Error()})
+			return
+		}
 		if strings.TrimSpace(in.Text) == "" {
 			jsonOut(w, 400, map[string]string{"error": "内容为空"})
 			return

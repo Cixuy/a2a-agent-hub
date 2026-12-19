@@ -98,6 +98,10 @@ curl -s http://127.0.0.1:18090/healthz | python -c "import json,sys;print(json.l
 下游恢复后一次成功调用即清空 `error` 并把 `downSec` 归零，不会一直挂着旧结论。
 健康的那几个不占这条明细的位置（`agentsDownDetail` 为空数组）。
 
+`/api/send` 的请求体解析失败会明确回 `400 {"error":"请求体不是合法的 JSON: ..."}`，不再误报"内容为空"：
+传 `{"text":123}`（类型错）或语法坏 body 时能一眼看出是请求写错，而不是没填内容；
+纯空白 `text` 仍回"内容为空"。（验证：旧版 `{"text":123}` → "内容为空"，新版 → 解析错误详情。）
+
 并发正确性另有一条自检：任务详情、`/healthz`、SSE 都在读同一份状态，
 用 race 检测器压一遍（边压 `/api/send` 边轮询 `/healthz` 与 `/api/tasks`）应为 0 条告警：
 
