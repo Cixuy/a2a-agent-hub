@@ -1,0 +1,31 @@
+main.go
+  s_0fe9a630796726::t_c8e35b12fd6c55 206-211
+README.md
+  s_0fe9a630796726::t_80fb5024ea5647 101-104
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "5.30.15",
+  "base_commit_sha": "c2a1d3002676cf41a45bc4f6a031c0cb6c1684bd",
+  "prompts": {},
+  "humans": {
+    "h_9d9bd38ff645f8": {
+      "author": "Cixuy <2515889741@qq.com>"
+    }
+  },
+  "sessions": {
+    "s_0fe9a630796726": {
+      "agent_id": {
+        "tool": "workbuddy",
+        "id": "62081aca-f07d-484f-8bba-c60d67a8a116",
+        "model": "hy4-flash-free"
+      },
+      "human_author": "Cixuy <2515889741@qq.com>",
+      "custom_attributes": {
+        "stats_models": {"hy4-flash-free":{"additions":10,"deletions":1}},
+        "stats_total_additions": 10,
+        "stats_total_deletions": 1
+      }
+    }
+  }
+}
